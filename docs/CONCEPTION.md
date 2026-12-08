@@ -60,7 +60,7 @@ Rhasspy 2.5 (protocole Hermes sur MQTT) fonctionnait bien mais n'est plus mainte
     * `lib/voice.js` : moteur (connexion aux boîtiers avec `esphome-client`, session vocale, fin de phrase, ordres MQTT, questions, réponses servies en HTTP), testé avec un faux boîtier et de faux services Wyoming ;
     * nœud `voice` de l'onglet `custom` et page **Boîtiers** (état, dernières phrases, test d'une phrase), vérifiés dans Node-RED 5 (démarrage, redéploiement) ;
     * `docker-compose.yaml` à trois conteneurs, image `dknr-voice-vosk` construite depuis `docker/vosk` ;
-    * `esphome/dknr-voice.yaml` : configuration du boîtier (package officiel 26.9.0), validée par ESPHome 2026.10 ;
+    * `esphome/dknr-voice.yaml` : configuration du boîtier (package officiel 26.9.0), validée par ESPHome 2026.10, à compiler avec ESPHome 2026.11.1 (correctif sur la fin des réponses vocales) ;
     * `sentences/fr.yaml` : phrases de test (prise de test, température du salon), vérifiées avec l'analyseur de wyoming-vosk ;
     * configuration par variables d'environnement en attendant les pages (`DKNR_VOICE_HOST`, `DKNR_VOICE_KEY`, `DKNR_VOICE_URL`, `DKNR_VOICE_DEVICES`...).
 * **Reste à valider avec le boîtier** : flash, connexion chiffrée, session complète, format audio des réponses (WAV 22 kHz de Piper lu directement ?), réglage de la fin de phrase, qualité de reconnaissance dans la pièce.
@@ -69,6 +69,10 @@ Rhasspy 2.5 (protocole Hermes sur MQTT) fonctionnait bien mais n'est plus mainte
     * l'image officielle `rhasspy/wyoming-vosk` est restée à la version 1.5.0 (pas de transcriptions partielles, ancienne correction) : dknr-voice construit sa propre image depuis un commit figé de la version 1.6.0.
     * en mode limité, wyoming-vosk ramène **toujours** une phrase au modèle le plus proche (« ouvre le volet » devient « allume la prise de test ») : le prototype ajoute `--allow-unknown` pour rejeter les phrases hors domaine. A vérifier sur de vrais enregistrements, repli sur le mode corrigé (`--correct-sentences 0.2` sans `--limit-sentences`) sinon.
     * le package officiel du boîtier, même figé à 26.9.0, prend ses sons (bip du mot d'activation, minuteur...) sur la branche `dev`.
+* **Veille (décembre 2026)** : boîtier reçu, tests à venir.
+    * `esphome-client` toujours en 2.1.0, wyoming-vosk 1.6.0 toujours pas publié (le commit figé est le dernier du projet) : rien à changer.
+    * firmware du Voice PE 26.11.0 (préversion) : ajoute l'option `wake_word_audio` (envoi au serveur du son d'avant le mot d'activation, pour une seconde vérification). Le boîtier n'envoie ce son que si le client le demande à l'abonnement (`VOICE_ASSISTANT_SUBSCRIBE_WAKE_WORD_AUDIO`) : sans effet pour dknr-voice, qui ne s'abonne qu'au son par l'API. On garde 26.9.0 pour les premiers tests.
+    * ESPHome 2026.11 stable depuis le 18 novembre, 2026.11.1 corrige la fin d'une réponse vocale arrêtée avant sa lecture : image de compilation passée à `esphome/esphome:2026.11.1`.
 
 ## Choix à faire
 
@@ -236,6 +240,12 @@ But : valider toute la chaîne avec un seul boîtier, avant de construire les pa
 * **Annonces** : publier un texte sur un topic (ex : `dknr/set/voice/<boîtier>/announce`) pour faire parler un boîtier (sonnette, alarme Verisure, fin de cycle de lave-linge...). L'API ESPHome le permet (`VOICE_ASSISTANT_ANNOUNCE_REQUEST`).
 * **Boîtiers comme source DKNR** : publier chaque boîtier dans la discovery DKNR (micro coupé, volume, dernière phrase, bouton), pour l'utiliser dans dknr-domotic comme les autres sources.
 * **Scènes de dknr-domotic** à la voix (« active le mode cinéma »), une fois les scènes créées.
-* **Mot d'activation personnalisé** en français, entraîné avec microWakeWord et ajouté à la configuration ESPHome des boîtiers.
+* **Mot d'activation en français** (ex : « Ok maison ») :
+    * [Alkove](https://github.com/alkove-ai/alkove) (préversion 0.2.0, novembre 2026, Apache-2.0) : composant ESPHome `alkove_spot` qui remplace micro_wake_word sur un ESP32-S3, le mot est écrit en texte dans le YAML avec `lang: fr`, sans enregistrement ni entraînement. Rien à changer côté serveur. Non confirmé sur le Voice PE (ESP32-S3), chiffres de détection annoncés par le projet seul : à essayer une fois le prototype validé avec « Okay Nabu ».
+    * à défaut, un modèle entraîné avec microWakeWord.
+    * écarté : Hark (mots en texte, français), car la détection tourne sur le serveur (son envoyé en continu) et ses modèles sont sous licence non commerciale (CC BY-NC 4.0).
+* **Seconde vérification du mot d'activation** (si les faux déclenchements gênent) : demander au boîtier le son d'avant le réveil (`wake_word_audio`, firmware 26.11.0 ou plus) et le faire reconnaître par wyoming-vosk avant d'ouvrir la session, comme l'app Voice Support de Home Assistant.
+* **Boîtier qui appelle le serveur** : depuis ESPHome 2026.10, un appareil peut ouvrir lui-même la connexion de l'API native vers un serveur qui l'implémente. Plus besoin d'IP fixe ni de `DKNR_VOICE_HOST`, mais `esphome-client` ne sait que se connecter au boîtier : à suivre.
+* **Autre reconnaissance**, seulement si Vosk déçoit : les modèles NVIDIA progressent (Parakeet-EOU 120M : multilingue, en continu, détection de fin de phrase, environ 230 Mo), mais restent bien plus lourds que Vosk et visent des phrases libres.
 * **Minuteurs** (« mets un minuteur de dix minutes ») : le Voice PE les affiche sur son anneau de LED, l'API ESPHome les gère.
 * Thermostat (consigne) et serrure, avec une confirmation orale avant tout déverrouillage.

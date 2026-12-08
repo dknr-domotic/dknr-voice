@@ -63,7 +63,7 @@ Le boîtier est flashé avec la configuration du dossier `esphome/`, qui reprend
 1. Copiez `esphome/secrets.yaml.example` en `esphome/secrets.yaml`, renseignez le Wi-Fi et une clé générée avec `openssl rand -base64 32`.
 2. Branchez le boîtier en USB sur la machine docker, puis dans le dossier `esphome/` :
    ```sh
-   docker run --rm -it -v "${PWD}":/config --device=/dev/ttyACM0 esphome/esphome:2026.10 run dknr-voice.yaml
+   docker run --rm -it -v "${PWD}":/config --device=/dev/ttyACM0 esphome/esphome:2026.11.1 run dknr-voice.yaml
    ```
 3. Les mises à jour suivantes passent par le Wi-Fi (même commande, sans `--device`).
 

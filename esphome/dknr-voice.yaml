@@ -9,7 +9,7 @@
 # Secrets in secrets.yaml (see secrets.yaml.example), never in the repository.
 #
 # Build and flash (first time with USB, then over Wi-Fi):
-#   docker run --rm -it -v "${PWD}":/config --device=/dev/ttyACM0 esphome/esphome:2026.10 run dknr-voice.yaml
+#   docker run --rm -it -v "${PWD}":/config --device=/dev/ttyACM0 esphome/esphome:2026.11.1 run dknr-voice.yaml
 
 substitutions:
   name: dknr-voice-salon
